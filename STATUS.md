@@ -8,7 +8,7 @@
 
 ### Frontend pubblico
 - `/` — Homepage hotel: Hero, About, Rooms, Services, Contact + ChatWidget floating
-- Chat widget con AI (Claudia) in basso a destra, chips suggerite, persistenza localStorage
+- Chat widget: full-screen su mobile (<640px), floating 380×580 su desktop; chips suggerite, persistenza localStorage
 
 ### Admin panel (richiede login Supabase)
 - `/admin/dashboard` — Statistiche conversazioni + grafico recharts
@@ -54,18 +54,12 @@ e l'header `x-model-used` riflette il provider reale.
 - [ ] **Prova fallback provider** — Inserire chiave Anthropic non valida in `.env.local`,
   verificare che la risposta arrivi da GPT-4o-mini e `x-model-used` sia `gpt-4o-mini`
 - [ ] **Lighthouse audit** — Performance, Accessibilità, SEO (homepage pubblica)
-- [ ] **Mobile full-screen** — Decisione pendente (vedi nota sotto)
 
 ## Note
 
-### Mobile chat: widget flottante vs full-screen
-Oggi il chat widget è fisso a **380×580 px** (bottom-right, `z-40`) su tutti i dispositivi.
-Su mobile (<640px) l'esperienza è utilizzabile ma non ottimale: la finestra è quasi full-width
-ma non full-screen, e la tastiera può sovrapporsi ai messaggi.
-
-Opzioni:
-- **Tenere il widget flottante** (attuale) — Semplicità, comportamento uniforme desktop/mobile
-- **Full-screen su mobile** — Migliore UX mobile; richiede breakpoint CSS in `ChatWidget.tsx`
-  e gestione `viewport-fit=cover` per i notch
-
-Decidere prima del deploy live.
+### Fallback provider: limitazione nota (accettata per demo)
+Il probe `generateText({ maxOutputTokens: 1 })` aggiunge una chiamata extra al provider primario
+**ad ogni messaggio** (latenza ~+300ms, costo doppio, rischio doppio rate-limit). Non copre i
+fallimenti a metà stream (errori del provider dopo l'apertura). Alternativa più robusta richiederebbe
+stream-splitting o retry. Accettato per demo: il comportamento visibile è corretto e la semplicità
+del codice vale il trade-off.

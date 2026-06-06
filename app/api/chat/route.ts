@@ -149,7 +149,6 @@ export async function POST(request: NextRequest) {
 
   // Il client v3 manda UIMessage[] (con parts[]) — convertToModelMessages lo
   // trasforma in CoreMessage[] (con content) che streamText si aspetta.
-  // In questa versione la funzione è asincrona e restituisce una Promise.
   const coreMessages = await convertToModelMessages(messages)
 
   const result = streamText({

@@ -158,20 +158,25 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
 
   return (
     <>
-      {/* Chat window */}
+      {/* Chat window — mobile: full-screen; sm+: floating 380×580 bottom-right */}
       <div
         className={cn(
-          "fixed bottom-24 right-6 z-40 transition-all duration-300 ease-out",
-          "w-[380px] max-w-[calc(100vw-24px)]",
+          "fixed z-50 transition-all duration-300 ease-out",
+          // Mobile: full-screen (100dvh handles browser chrome + keyboard)
+          "inset-0 w-full h-[100dvh]",
+          // sm+: floating bottom-right
+          "sm:inset-auto sm:bottom-24 sm:right-6 sm:w-[380px] sm:h-[580px]",
           isOpen
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 translate-y-4 pointer-events-none"
         )}
-        style={{ height: isOpen ? "580px" : "0" }}
       >
-        <div className="flex flex-col h-full rounded-2xl overflow-hidden shadow-2xl border border-border bg-background">
+        <div className="flex flex-col h-full overflow-hidden shadow-2xl border border-border bg-background sm:rounded-2xl">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground flex-shrink-0">
+          <div
+            className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground flex-shrink-0"
+            style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
+          >
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
                 <Bot className="w-4 h-4" />
@@ -203,8 +208,11 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
           {/* Chips suggeriti */}
           {showChips && <SuggestedChips onSelect={handleChipSelect} />}
 
-          {/* Input */}
-          <div className="flex-shrink-0">
+          {/* Input — padding safe-area per home indicator iOS */}
+          <div
+            className="flex-shrink-0"
+            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          >
             <ChatInput
               input={input}
               handleInputChange={handleInputChange}
@@ -220,13 +228,13 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
         </div>
       </div>
 
-      {/* Bottone floating */}
+      {/* Bottone floating — nascosto su mobile quando la chat è aperta */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           "fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-300",
           "bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-105",
-          isOpen && "rotate-90"
+          isOpen ? "max-sm:hidden sm:rotate-90" : ""
         )}
         aria-label={isOpen ? "Chiudi chat" : "Apri chat con assistente"}
       >

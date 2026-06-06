@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter, Fraunces } from "next/font/google"
 import "./globals.css"
 
@@ -13,6 +13,10 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
   display: "swap",
 })
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+}
 
 export const metadata: Metadata = {
   title: "Villa Levante — Marina di Pietrasanta",
