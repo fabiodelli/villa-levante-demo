@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useChat } from "ai/react"
+import { useState, useEffect, useMemo, type FormEvent } from "react"
+import { useChat } from "@ai-sdk/react"
+import { DefaultChatTransport, type UIMessage } from "ai"
 import { MessageCircle, X, Bot } from "lucide-react"
 import { ChatMessages } from "./ChatMessages"
 import { ChatInput } from "./ChatInput"
@@ -9,14 +10,20 @@ import { SuggestedChips } from "./SuggestedChips"
 import { getOrCreateVisitorId } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 
-const INITIAL_MESSAGE = {
-  id: "welcome",
-  role: "assistant" as const,
-  content:
-    "Buongiorno, sono Claudia, l'assistente virtuale di Villa Levante. Come posso aiutarla?",
-}
+const WELCOME_TEXT =
+  "Buongiorno, sono Claudia, l'assistente virtuale di Villa Levante. Come posso aiutarla?"
 
-const STORAGE_KEY = "villa_levante_chat_history"
+const makeInitialMessages = (): UIMessage[] => [
+  {
+    id: "welcome",
+    role: "assistant",
+    parts: [{ type: "text", text: WELCOME_TEXT }],
+    metadata: undefined,
+  },
+]
+
+// Nuovo storage key per il formato v6 (parts-based), ignora cache v4
+const STORAGE_KEY = "villa_levante_chat_v6"
 
 interface ChatWidgetProps {
   isPlayground?: boolean
@@ -26,23 +33,21 @@ interface ChatWidgetProps {
 export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const [visitorId, setVisitorId] = useState("anonymous")
-  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [conversationId] = useState<string | null>(null)
   const [showChips, setShowChips] = useState(true)
+  const [input, setInput] = useState("")
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, setMessages } = useChat({
-    api: "/api/chat",
-    // Sempre il messaggio iniziale fisso — evita hydration mismatch con localStorage
-    initialMessages: [INITIAL_MESSAGE],
-    body: {
-      visitor_id: visitorId,
-      conversation_id: conversationId,
-      is_playground: isPlayground,
-    },
-    onFinish: () => {
-      // Nasconde chips dopo il primo messaggio dell'utente
-      setShowChips(false)
-    },
+  const transport = useMemo(
+    () => new DefaultChatTransport({ api: "/api/chat" }),
+    []
+  )
+
+  const { messages, sendMessage, status, setMessages } = useChat({
+    transport,
+    messages: makeInitialMessages(),
   })
+
+  const isLoading = status === "submitted" || status === "streaming"
 
   // Inizializza visitorId e carica history da localStorage (solo client-side)
   useEffect(() => {
@@ -52,7 +57,7 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
       if (stored) {
-        const parsed = JSON.parse(stored)
+        const parsed = JSON.parse(stored) as UIMessage[]
         if (Array.isArray(parsed) && parsed.length > 1) {
           setMessages(parsed)
           setShowChips(false)
@@ -61,7 +66,7 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
     } catch {
       // Ignora errori localStorage
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Salva history in localStorage
@@ -76,29 +81,40 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
     }
   }, [messages, isPlayground])
 
-  // Nasconde chips se ci sono già messaggi dell'utente
+  // Nasconde chips se ci sono messaggi dell'utente
   useEffect(() => {
     const hasUserMessage = messages.some((m) => m.role === "user")
     if (hasUserMessage) setShowChips(false)
   }, [messages])
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value)
+  }
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!input.trim() || isLoading) return
+    const text = input
+    setInput("")
+    setShowChips(false)
+    sendMessage(
+      { text },
+      { body: { visitor_id: visitorId, conversation_id: conversationId, is_playground: isPlayground } }
+    )
+  }
+
   const handleChipSelect = (chipText: string) => {
     setShowChips(false)
-    handleInputChange({
-      target: { value: chipText },
-    } as React.ChangeEvent<HTMLInputElement>)
-
-    // Piccolo delay per far aggiornare l'input prima del submit
-    setTimeout(() => {
-      const form = document.getElementById("chat-form") as HTMLFormElement
-      if (form) form.requestSubmit()
-    }, 50)
+    sendMessage(
+      { text: chipText },
+      { body: { visitor_id: visitorId, conversation_id: conversationId, is_playground: isPlayground } }
+    )
   }
 
   const resetConversation = () => {
-    setMessages([INITIAL_MESSAGE])
+    setMessages(makeInitialMessages())
     setShowChips(true)
-    setConversationId(null)
+    setInput("")
     if (!isPlayground) {
       try {
         localStorage.removeItem(STORAGE_KEY)
@@ -131,11 +147,11 @@ export function ChatWidget({ isPlayground = false, defaultOpen = false }: ChatWi
         {showChips && <SuggestedChips onSelect={handleChipSelect} />}
 
         <ChatInput
-            input={input}
-            handleInputChange={handleInputChange}
-            handleSubmit={handleSubmit}
-            isLoading={isLoading}
-          />
+          input={input}
+          handleInputChange={handleInputChange}
+          handleSubmit={handleSubmit}
+          isLoading={isLoading}
+        />
       </div>
     )
   }

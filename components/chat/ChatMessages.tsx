@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import type { Message } from "ai"
+import type { UIMessage } from "@ai-sdk/react"
 import { cn } from "@/lib/utils"
 import { Bot, User } from "lucide-react"
 
 interface ChatMessagesProps {
-  messages: Message[]
+  messages: UIMessage[]
   isLoading: boolean
 }
 
@@ -53,7 +53,10 @@ export function ChatMessages({ messages, isLoading }: ChatMessagesProps) {
                 : "bg-card border border-border text-foreground rounded-tl-sm"
             )}
           >
-            {message.content}
+            {message.parts
+              .filter((p) => p.type === "text")
+              .map((p) => ("text" in p ? (p as { type: "text"; text: string }).text : ""))
+              .join("")}
           </div>
         </div>
       ))}

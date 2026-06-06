@@ -1,4 +1,4 @@
-import { streamText } from "ai"
+import { streamText, generateText } from "ai"
 import { NextRequest } from "next/server"
 import { primaryModel, fallbackModel, MODEL_NAMES } from "@/lib/ai/providers"
 import { generateSystemPrompt } from "@/lib/ai/system-prompt"
@@ -8,6 +8,23 @@ import type { HotelConfig } from "@/lib/hotel/types"
 export const runtime = "edge"
 export const maxDuration = 30
 
+// Verifica che il provider primario risponda prima di avviare lo stream.
+// Gli errori del provider (auth, rate-limit, downtime) emergono durante il
+// consumo dello stream, non alla chiamata — questo probe li intercetta in
+// anticipo così da poter impostare l'header x-model-used correttamente.
+async function isPrimaryAvailable(): Promise<boolean> {
+  try {
+    await generateText({
+      model: primaryModel,
+      messages: [{ role: "user", content: "hi" }],
+      maxOutputTokens: 1,
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function POST(request: NextRequest) {
   const { messages, conversation_id, visitor_id, is_playground } = await request.json()
 
@@ -15,7 +32,6 @@ export async function POST(request: NextRequest) {
   let hotelConfig: HotelConfig = defaultHotelConfig
 
   try {
-    // Importazione lazy per non caricare Supabase sull'edge se non necessario
     if (
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://placeholder.supabase.co"
@@ -51,13 +67,11 @@ export async function POST(request: NextRequest) {
       }
     }
   } catch (error) {
-    // Fallback silenzioso alla config di default
     console.warn("Supabase non disponibile, uso config default:", error)
   }
 
   const systemPrompt = generateSystemPrompt(hotelConfig)
 
-  // Funzione helper per il salvataggio asincrono nel DB
   const saveToDb = async (assistantContent: string, modelUsed: string) => {
     if (
       is_playground ||
@@ -75,7 +89,6 @@ export async function POST(request: NextRequest) {
 
       let convId = conversation_id
 
-      // Crea o aggiorna la conversazione
       if (!convId) {
         const { data: conv } = await supabase
           .from("conversations")
@@ -92,7 +105,6 @@ export async function POST(request: NextRequest) {
 
       if (!convId) return
 
-      // Salva il messaggio user (l'ultimo della history)
       const lastUserMessage = [...messages].reverse().find((m: { role: string }) => m.role === "user")
       if (lastUserMessage) {
         await supabase.from("messages").insert({
@@ -103,7 +115,6 @@ export async function POST(request: NextRequest) {
         })
       }
 
-      // Salva il messaggio assistant
       await supabase.from("messages").insert({
         conversation_id: convId,
         role: "assistant",
@@ -111,7 +122,6 @@ export async function POST(request: NextRequest) {
         model_used: modelUsed,
       })
 
-      // Aggiorna contatore messaggi
       await supabase
         .from("conversations")
         .update({
@@ -124,43 +134,30 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Tenta con Claude Haiku (primario)
-  try {
-    const result = streamText({
-      model: primaryModel,
-      system: systemPrompt,
-      messages,
-      maxTokens: 1024,
-      temperature: 0.7,
-      onFinish: async ({ text }) => {
-        await saveToDb(text, MODEL_NAMES.primary)
-      },
-    })
+  // Determina quale modello usare prima di aprire lo stream.
+  // In questo modo x-model-used riflette sempre il provider reale.
+  const primaryOk = await isPrimaryAvailable()
+  const activeModel = primaryOk ? primaryModel : fallbackModel
+  const modelName = primaryOk ? MODEL_NAMES.primary : MODEL_NAMES.fallback
 
-    return result.toDataStreamResponse({
-      headers: {
-        "x-model-used": MODEL_NAMES.primary,
-      },
-    })
-  } catch (primaryError) {
-    console.warn("Provider primario fallito, uso fallback:", primaryError)
-
-    // Fallback su GPT-4o-mini
-    const result = streamText({
-      model: fallbackModel,
-      system: systemPrompt,
-      messages,
-      maxTokens: 1024,
-      temperature: 0.7,
-      onFinish: async ({ text }) => {
-        await saveToDb(text, MODEL_NAMES.fallback)
-      },
-    })
-
-    return result.toDataStreamResponse({
-      headers: {
-        "x-model-used": MODEL_NAMES.fallback,
-      },
-    })
+  if (!primaryOk) {
+    console.warn("Provider primario non disponibile, uso fallback GPT-4o-mini")
   }
+
+  const result = streamText({
+    model: activeModel,
+    system: systemPrompt,
+    messages,
+    maxOutputTokens: 1024,
+    temperature: 0.7,
+    onFinish: async ({ text }) => {
+      await saveToDb(text, modelName)
+    },
+  })
+
+  return result.toUIMessageStreamResponse({
+    headers: {
+      "x-model-used": modelName,
+    },
+  })
 }
