@@ -1,4 +1,4 @@
-import { streamText, generateText } from "ai"
+import { streamText, generateText, convertToModelMessages } from "ai"
 import { NextRequest } from "next/server"
 import { primaryModel, fallbackModel, MODEL_NAMES } from "@/lib/ai/providers"
 import { generateSystemPrompt } from "@/lib/ai/system-prompt"
@@ -107,10 +107,13 @@ export async function POST(request: NextRequest) {
 
       const lastUserMessage = [...messages].reverse().find((m: { role: string }) => m.role === "user")
       if (lastUserMessage) {
+        // UIMessage usa parts[] — estrai il testo per salvarlo in DB
+        const userText = (lastUserMessage as { parts?: { type: string; text?: string }[] })
+          .parts?.filter((p) => p.type === "text").map((p) => p.text ?? "").join("") ?? ""
         await supabase.from("messages").insert({
           conversation_id: convId,
           role: "user",
-          content: lastUserMessage.content,
+          content: userText,
           model_used: modelUsed,
         })
       }
@@ -144,10 +147,15 @@ export async function POST(request: NextRequest) {
     console.warn("Provider primario non disponibile, uso fallback GPT-4o-mini")
   }
 
+  // Il client v3 manda UIMessage[] (con parts[]) — convertToModelMessages lo
+  // trasforma in CoreMessage[] (con content) che streamText si aspetta.
+  // In questa versione la funzione è asincrona e restituisce una Promise.
+  const coreMessages = await convertToModelMessages(messages)
+
   const result = streamText({
     model: activeModel,
     system: systemPrompt,
-    messages,
+    messages: coreMessages,
     maxOutputTokens: 1024,
     temperature: 0.7,
     onFinish: async ({ text }) => {
