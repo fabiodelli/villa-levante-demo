@@ -24,12 +24,12 @@ export default function HomePage() {
             <span className="text-white/50 font-medium">Villa Levante è un esempio dimostrativo</span>{" "}
             costruito da{" "}
             <a
-              href="https://effedi.dev"
+              href="https://fabiodelli.com"
               target="_blank"
               rel="noopener noreferrer"
               className="text-brand-sand hover:underline"
             >
-              effedi.dev
+              Fabio Delli
             </a>{" "}
             per mostrare le possibilità di integrazione AI nell&apos;hospitality. Non è una struttura
             ricettiva reale.

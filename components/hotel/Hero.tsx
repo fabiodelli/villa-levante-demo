@@ -21,7 +21,7 @@ export function Hero() {
         {/* Badge demo */}
         <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 text-xs font-medium mb-8 text-white/90">
           <span className="w-1.5 h-1.5 bg-brand-sand rounded-full" />
-          Demo AI — effedi.dev
+          Demo AI · <a href="https://fabiodelli.com" target="_blank" rel="noopener noreferrer" className="hover:underline">costruito da Fabio Delli</a>
         </div>
 
         <p className="font-serif text-brand-sand text-sm tracking-[0.25em] uppercase mb-4">

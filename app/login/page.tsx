@@ -62,7 +62,7 @@ export default function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="fabio@effedi.dev"
+                  placeholder="admin@villalevante.it"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

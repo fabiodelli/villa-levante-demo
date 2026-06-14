@@ -1,7 +1,7 @@
 # Villa Levante — Demo AI per Hospitality
 
 > **⚠️ Questo è un esempio dimostrativo.** Villa Levante non è una struttura ricettiva reale.
-> È un asset commerciale costruito da [effedi.dev](https://effedi.dev) per mostrare le possibilità
+> È un asset commerciale costruito da [fabiodelli.com](https://www.fabiodelli.com) per mostrare le possibilità
 > di integrazione AI nell'hospitality versiliese.
 
 ---
@@ -134,6 +134,6 @@ Le modifiche si riflettono immediatamente nelle risposte.
 
 ## Licenza
 
-Codice proprietario — [effedi.dev](https://effedi.dev)
+Codice proprietario — [fabiodelli.com](https://www.fabiodelli.com)
 
-Per realizzare un sistema simile per il tuo hotel: **info@effedi.dev**
+Per realizzare un sistema simile per il tuo hotel: **contact@fabiodelli.com**

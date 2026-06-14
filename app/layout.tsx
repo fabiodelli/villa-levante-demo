@@ -21,7 +21,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Villa Levante — Marina di Pietrasanta",
   description:
-    "Boutique hotel di design a Marina di Pietrasanta, Toscana. Demo AI costruito da effedi.dev.",
+    "Boutique hotel di design a Marina di Pietrasanta, Toscana. Demo AI costruito da Fabio Delli · fabiodelli.com.",
   robots: "noindex, nofollow",
 }
 
