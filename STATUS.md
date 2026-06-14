@@ -43,6 +43,16 @@ dello stream, non alla chiamata). Fix: probe con `generateText({ maxOutputTokens
 aprire lo stream. Se il probe fallisce (chiave non valida, downtime, rate limit), si usa GPT-4o-mini
 e l'header `x-model-used` riflette il provider reale.
 
+## Fix FIX_R3 — 2026-06-14
+
+- [x] **effedi.dev → fabiodelli.com**: zero occorrenze residue nel repo (escluso node_modules).
+  - `components/hotel/Hero.tsx`: badge demo → "costruito da Fabio Delli" con link a `https://fabiodelli.com`
+  - `app/page.tsx` footer: href e testo aggiornati a `fabiodelli.com`
+  - `app/layout.tsx` metadata description: `effedi.dev` → `fabiodelli.com`
+  - `app/login/page.tsx`: placeholder email → `admin@villalevante.it` (neutro)
+  - `.env.local.example`: `ADMIN_EMAIL=contact@fabiodelli.com`
+  - `README.md`: tutti i riferimenti e la mail contatto aggiornati
+
 ## Verifiche ancora aperte
 
 - [ ] **Deploy live** — Da configurare su Vercel (env vars: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
